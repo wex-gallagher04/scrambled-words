@@ -6,29 +6,85 @@
 <title>Word Scramble</title>
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
 <style>
-  /* ── TOKENS ── */
+  /* ── TYPOGRAPHIC SCALE (shared) ── */
   :root {
-    --bg:        #1a1814;
-    --surface:   #221f1a;
-    --border:    #3a3428;
-    --accent:    #c9a84c;
-    --accent2:   #e8d5a3;
-    --text:      #f0ead8;
-    --muted:     #7a7060;
-    --error:     #c97a4c;
-    --success:   #a8c97a;
-
-    --f-display: 2.6rem;   /* 1 of 4 sizes */
-    --f-title:   1.35rem;  /* 2 */
-    --f-body:    1rem;     /* 3 */
-    --f-meta:    0.78rem;  /* 4 */
-
+    --f-display: 2.6rem;
+    --f-title:   1.35rem;
+    --f-body:    1rem;
+    --f-meta:    0.78rem;
     --lh-body:   1.65;
     --radius:    12px;
     --max-line:  66ch;
   }
 
+  /* ── DARK THEME (default) ──
+     Rule 1: dark gray bg, not pure black
+     Rule 2: elevation via lighter surfaces, not shadows
+     Rule 3: off-white body text
+     Rule 4: de-saturated golden accent
+  ── */
+  :root,
+  [data-theme="dark"] {
+    --bg:          #1a1814;   /* warm dark gray, not #000 */
+    --surface-0:   #1a1814;   /* base layer */
+    --surface-1:   #242018;   /* elevation +1: cards */
+    --surface-2:   #2e2a1f;   /* elevation +2: flyouts / hint box */
+    --border:      #3d3828;
+    --accent:      #b8963e;   /* de-saturated gold — not harsh in dark */
+    --accent2:     #d4b87a;   /* champagne for secondary accents */
+    --text:        #e8e0cc;   /* off-white, rule 3 */
+    --text-muted:  #7a7060;
+    --error:       #b87a5a;
+    --success:     #8ab86e;
+    --grid-tint:   rgba(184,150,62,.045);
+    --btn-text:    #1a1408;
+    --shadow-card: none;      /* shadows invisible on dark — elevation handles it */
+  }
+
+  /* ── LIGHT THEME ── */
+  [data-theme="light"] {
+    --bg:          #f5f0e8;
+    --surface-0:   #f5f0e8;
+    --surface-1:   #eee8d8;   /* elevation +1: slightly darker */
+    --surface-2:   #e5ddc8;   /* elevation +2 */
+    --border:      #cfc5aa;
+    --accent:      #9a7230;   /* richer gold for light bg */
+    --accent2:     #7a5a20;
+    --text:        #2a2418;
+    --text-muted:  #7a6e58;
+    --error:       #a04020;
+    --success:     #4a7a28;
+    --grid-tint:   rgba(154,114,48,.06);
+    --btn-text:    #f5f0e8;
+    --shadow-card: 0 2px 12px rgba(0,0,0,.08);
+  }
+
+  /* ── SYSTEM DEFAULT (rule 5: respect prefers-color-scheme) ── */
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme]) {
+      --bg:          #f5f0e8;
+      --surface-0:   #f5f0e8;
+      --surface-1:   #eee8d8;
+      --surface-2:   #e5ddc8;
+      --border:      #cfc5aa;
+      --accent:      #9a7230;
+      --accent2:     #7a5a20;
+      --text:        #2a2418;
+      --text-muted:  #7a6e58;
+      --error:       #a04020;
+      --success:     #4a7a28;
+      --grid-tint:   rgba(154,114,48,.06);
+      --btn-text:    #f5f0e8;
+      --shadow-card: 0 2px 12px rgba(0,0,0,.08);
+    }
+  }
+
+  /* Convenience alias */
+  :root { --surface: var(--surface-1); --muted: var(--text-muted); }
+
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { color-scheme: dark light; }
 
   body {
     background: var(--bg);
@@ -43,6 +99,7 @@
     justify-content: flex-start;
     padding: 2rem 1rem 4rem;
     overflow-x: hidden;
+    transition: background .3s ease, color .3s ease;
   }
 
   /* ── BACKGROUND GRID ── */
@@ -50,11 +107,37 @@
     content: '';
     position: fixed; inset: 0;
     background-image:
-      linear-gradient(rgba(201,168,76,.04) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(201,168,76,.04) 1px, transparent 1px);
+      linear-gradient(var(--grid-tint) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-tint) 1px, transparent 1px);
     background-size: 48px 48px;
     pointer-events: none;
+    transition: opacity .3s;
   }
+
+  /* ── THEME TOGGLE ── */
+  .theme-toggle {
+    position: fixed;
+    top: 1.1rem;
+    right: 1.1rem;
+    z-index: 100;
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    padding: .35rem .75rem;
+    font-family: 'Syne', sans-serif;
+    font-size: var(--f-meta);
+    font-weight: 700;
+    color: var(--text-muted);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    letter-spacing: .06em;
+    box-shadow: var(--shadow-card);
+  }
+  .theme-toggle:hover { border-color: var(--accent); color: var(--text); }
+  .theme-toggle:active { transform: scale(.95); }
+  .theme-toggle .toggle-icon { font-size: .9rem; line-height: 1; }
 
   /* ── WRAPPER ── */
   .shell {
@@ -101,7 +184,7 @@
   }
 
   .rules-card {
-    background: var(--surface);
+    background: var(--surface-1);
     border: 1px solid var(--border);
     border-radius: var(--radius);
     padding: 1.2rem 1.4rem;
@@ -109,6 +192,8 @@
     display: flex;
     flex-direction: column;
     gap: .5rem;
+    box-shadow: var(--shadow-card);
+    transition: background .3s;
   }
   .rule-item {
     font-size: var(--f-meta);
@@ -134,7 +219,7 @@
     color: var(--muted);
   }
   input[type="text"] {
-    background: var(--surface);
+    background: var(--surface-1);
     border: 1px solid var(--border);
     border-radius: var(--radius);
     padding: .85rem 1rem;
@@ -142,17 +227,55 @@
     font-size: var(--f-body);
     color: var(--text);
     width: 100%;
-    outline: none;
-    transition: border-color .2s;
+    transition: border-color 180ms ease, box-shadow 180ms ease, background 300ms ease;
   }
+  input[type="text"]:hover:not(:focus) { border-color: color-mix(in srgb, var(--border) 60%, var(--text)); }
   input[type="text"]:focus { border-color: var(--accent); }
   input[type="text"]::placeholder { color: var(--muted); }
 
-  /* ── BUTTONS ── */
+  /* ── BUTTONS — all four explicit states ── */
+
+  /* Rule 4: base transition on every interactive element */
+  .btn-primary,
+  .btn-ghost,
+  .theme-toggle {
+    transition:
+      background-color 180ms ease,
+      color            180ms ease,
+      border-color     180ms ease,
+      transform        150ms ease,
+      box-shadow       150ms ease,
+      opacity          180ms ease;
+  }
+
+  /* Remove browser default focus ring safely — custom ring defined below */
+  .btn-primary:focus,
+  .btn-ghost:focus,
+  .theme-toggle:focus,
+  input[type="text"]:focus { outline: none; }
+
+  /* Rule 2: visible custom focus rings for keyboard users */
+  .btn-primary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent);
+  }
+  .btn-ghost:focus-visible,
+  .theme-toggle:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-color: var(--accent);
+  }
+  input[type="text"]:focus-visible {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+  }
+
+  /* PRIMARY */
   .btn-primary {
     background: var(--accent);
-    color: #1a1408;
-    border: none;
+    color: var(--btn-text);
+    border: 2px solid transparent;
     border-radius: var(--radius);
     padding: 1rem 2rem;
     font-family: 'Syne', sans-serif;
@@ -161,15 +284,45 @@
     letter-spacing: .04em;
     cursor: pointer;
     width: 100%;
-    transition: transform .15s, box-shadow .15s;
-    box-shadow: 0 0 0 0 rgba(232,255,77,0);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
   }
-  .btn-primary:hover {
+  .btn-primary:hover:not(:disabled) {
     transform: translateY(-2px);
-    box-shadow: 0 8px 28px rgba(201,168,76,.3);
+    box-shadow: 0 8px 28px color-mix(in srgb, var(--accent) 35%, transparent);
+    filter: brightness(1.08);
   }
-  .btn-primary:active { transform: translateY(0); }
+  /* Rule: active = pressed — immediately snaps down */
+  .btn-primary:active:not(:disabled) {
+    transform: translateY(1px);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 20%, transparent);
+    filter: brightness(0.95);
+  }
+  /* Rule: disabled state — visually distinct, no pointer */
+  .btn-primary:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+    filter: none;
+  }
 
+  /* Loading spinner inside btn-primary (Rule 3) */
+  .btn-spinner {
+    width: 14px; height: 14px;
+    border: 2px solid color-mix(in srgb, var(--btn-text) 35%, transparent);
+    border-top-color: var(--btn-text);
+    border-radius: 50%;
+    animation: spin .6s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* GHOST */
   .btn-ghost {
     background: transparent;
     color: var(--muted);
@@ -182,9 +335,16 @@
     letter-spacing: .08em;
     text-transform: uppercase;
     cursor: pointer;
-    transition: border-color .2s, color .2s;
   }
-  .btn-ghost:hover { border-color: var(--text); color: var(--text); }
+  .btn-ghost:hover:not(:disabled) { border-color: var(--text); color: var(--text); }
+  .btn-ghost:active:not(:disabled) {
+    background: color-mix(in srgb, var(--text) 8%, transparent);
+    transform: scale(.97);
+  }
+  .btn-ghost:disabled {
+    opacity: .35;
+    cursor: not-allowed;
+  }
 
   .secondary-row {
     display: flex;
@@ -261,7 +421,7 @@
   }
 
   .hint-box {
-    background: var(--surface);
+    background: var(--surface-2);
     border: 1px solid var(--border);
     border-left: 3px solid var(--accent2);
     border-radius: var(--radius);
@@ -272,6 +432,8 @@
     margin-bottom: 1.4rem;
     display: none;
     animation: slide-in .25s ease;
+    box-shadow: var(--shadow-card);
+    transition: background .3s;
   }
   .hint-box.visible { display: block; }
 
@@ -334,11 +496,12 @@
     margin-bottom: 2rem;
   }
   .stat-cell {
-    background: var(--surface);
+    background: var(--surface-1);
     padding: 1.1rem 1.2rem;
     display: flex;
     flex-direction: column;
     gap: .25rem;
+    transition: background .3s;
   }
   .stat-value {
     font-size: var(--f-title);
@@ -369,13 +532,83 @@
   }
   .shake { animation: shake .3s ease; }
 
-  /* scrollbar */
+  /* ── SKELETON SCREEN (Rule 5) ── */
+  @keyframes shimmer {
+    0%   { background-position: -400px 0; }
+    100% { background-position:  400px 0; }
+  }
+  .skeleton {
+    border-radius: 6px;
+    background: linear-gradient(
+      90deg,
+      var(--surface-1) 25%,
+      var(--surface-2) 50%,
+      var(--surface-1) 75%
+    );
+    background-size: 800px 100%;
+    animation: shimmer 1.4s ease infinite;
+  }
+  /* Skeleton placeholder for the scrambled word between rounds */
+  .scrambled-word.loading {
+    color: transparent;
+    border-radius: 8px;
+    user-select: none;
+    pointer-events: none;
+  }
+  .scrambled-word.loading::after {
+    content: '';
+    display: block;
+    height: .85em;
+    width: 60%;
+    border-radius: 8px;
+    background: linear-gradient(
+      90deg,
+      var(--surface-1) 25%,
+      var(--surface-2) 50%,
+      var(--surface-1) 75%
+    );
+    background-size: 800px 100%;
+    animation: shimmer 1.4s ease infinite;
+  }
+  /* Skeleton for the feedback line */
+  .feedback.loading {
+    color: transparent;
+    border-radius: 4px;
+    background: linear-gradient(
+      90deg,
+      var(--surface-1) 25%,
+      var(--surface-2) 50%,
+      var(--surface-1) 75%
+    );
+    background-size: 800px 100%;
+    animation: shimmer 1.4s ease infinite;
+    width: 55%;
+  }
+
+  /* Between-round: lock game controls */
+  .controls-locked .btn-ghost,
+  .controls-locked #btn-guess {
+    opacity: .35;
+    pointer-events: none;
+    cursor: not-allowed;
+  }
+  .controls-locked #guess-input {
+    opacity: .5;
+    pointer-events: none;
+  }
+
+
   ::-webkit-scrollbar { width: 4px; }
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
 </style>
 </head>
 <body>
+<button class="theme-toggle" id="theme-toggle" aria-label="Toggle theme">
+  <span class="toggle-icon" id="toggle-icon">☀️</span>
+  <span id="toggle-label">Light</span>
+</button>
+
 <div class="shell">
 
   <!-- ══ WELCOME SCREEN ══ -->
@@ -388,7 +621,7 @@
       <div class="rule-item"><b>+2 pts</b> Correct guess, no hint</div>
       <div class="rule-item"><b>+1 pt</b>  Correct guess after using a hint</div>
       <div class="rule-item"><b>0 pts</b>  Skipped word — answer revealed</div>
-      <div class="rule-item"><b>—</b>      click <b>hint</b>, <b>skip</b>, or <b>quit</b> anytime</div>
+      <div class="rule-item"><b>—</b>      Type <b>hint</b>, <b>skip</b>, or <b>quit</b> anytime</div>
     </div>
 
     <div class="name-field">
@@ -465,7 +698,47 @@
 </div>
 
 <script>
-// ── WORD LIST ──────────────────────────────────────────────
+// ── THEME TOGGLE (Rule 5: prefers-color-scheme + manual override) ──────
+(function() {
+  const html   = document.documentElement;
+  const btn    = document.getElementById('theme-toggle');
+  const icon   = document.getElementById('toggle-icon');
+  const lbl    = document.getElementById('toggle-label');
+  const sys    = window.matchMedia('(prefers-color-scheme: light)');
+
+  // Resolve current effective theme
+  function effectiveTheme() {
+    const saved = localStorage.getItem('theme');
+    if (saved) return saved;
+    return sys.matches ? 'light' : 'dark';
+  }
+
+  function applyTheme(theme) {
+    html.setAttribute('data-theme', theme);
+    if (theme === 'dark') {
+      icon.textContent = '☀️'; lbl.textContent = 'Light';
+    } else {
+      icon.textContent = '🌙'; lbl.textContent = 'Dark';
+    }
+  }
+
+  // Apply on load
+  applyTheme(effectiveTheme());
+
+  // Toggle on click — store preference
+  btn.addEventListener('click', () => {
+    const next = effectiveTheme() === 'dark' ? 'light' : 'dark';
+    localStorage.setItem('theme', next);
+    applyTheme(next);
+  });
+
+  // React to OS-level changes (only if no manual override saved)
+  sys.addEventListener('change', () => {
+    if (!localStorage.getItem('theme')) applyTheme(effectiveTheme());
+  });
+})();
+
+
 const WORDS = [
   ["cat",       "A common household pet"],
   ["dog",       "Man's best friend"],
@@ -556,6 +829,17 @@ function stopTimer() {
 $('btn-start').addEventListener('click', startGame);
 $('player-name').addEventListener('keydown', e => { if (e.key === 'Enter') startGame(); });
 
+function setBtnLoading(btn, loading, originalHTML) {
+  if (loading) {
+    btn.disabled = true;
+    btn.dataset.orig = btn.innerHTML;
+    btn.innerHTML = `<span class="btn-spinner"></span> Loading…`;
+  } else {
+    btn.disabled = false;
+    btn.innerHTML = originalHTML || btn.dataset.orig || btn.innerHTML;
+  }
+}
+
 function startGame() {
   const nameInput = $('player-name').value.trim();
   state.name    = nameInput || 'Player';
@@ -563,11 +847,27 @@ function startGame() {
   state.correct = 0;
   state.rounds  = 0;
   state.pool    = shuffle(WORDS);
-  showScreen('game');
-  loadRound();
+
+  // Rule 3: immediate feedback — disable button, show spinner
+  const btn = $('btn-start');
+  setBtnLoading(btn, true);
+
+  // Simulate brief transition (font load / prep) then enter game
+  setTimeout(() => {
+    setBtnLoading(btn, false, 'Start Game →');
+    showScreen('game');
+    loadRound();
+  }, 320);
 }
 
 // ── GAME LOOP ─────────────────────────────────────────────
+function lockControls() {
+  document.getElementById('screen-game').classList.add('controls-locked');
+}
+function unlockControls() {
+  document.getElementById('screen-game').classList.remove('controls-locked');
+}
+
 function loadRound() {
   if (state.rounds >= state.pool.length) { endGame(); return; }
 
@@ -587,20 +887,29 @@ function loadRound() {
   const pct = ((state.rounds - 1) / state.pool.length) * 100;
   $('progress-fill').style.width = pct + '%';
 
-  // Scrambled word — re-trigger animation
+  // Rule 5: skeleton on the scrambled word while "loading" next round
   const sw = $('scrambled-word');
-  sw.style.animation = 'none';
-  sw.textContent = state.scrambled.toUpperCase();
-  requestAnimationFrame(() => { sw.style.animation = ''; sw.classList.add(''); });
+  sw.classList.add('loading');
+  sw.textContent = '';
+  setFeedback('', 'loading');
+  lockControls();
 
-  // Reset UI
   $('hint-box').classList.remove('visible');
   $('hint-box').textContent = '';
-  setFeedback('', '');
   $('guess-input').value = '';
-  $('guess-input').focus();
 
-  startTimer();
+  // After a short skeleton delay, reveal the word
+  setTimeout(() => {
+    sw.classList.remove('loading');
+    sw.style.animation = 'none';
+    sw.textContent = state.scrambled.toUpperCase();
+    requestAnimationFrame(() => { sw.style.animation = ''; });
+
+    setFeedback('Type your guess below', 'info');
+    unlockControls();
+    $('guess-input').focus();
+    startTimer();
+  }, 280);
 }
 
 function setFeedback(msg, type) {
@@ -628,6 +937,7 @@ function handleGuess() {
     setFeedback(`✓ Correct! +${points} pt${points > 1 ? 's' : ''} · ${elapsed}s`, 'success');
     $('guess-input').value = '';
     $('progress-fill').style.width = (state.rounds / state.pool.length * 100) + '%';
+    lockControls();
     setTimeout(loadRound, 900);
   } else {
     setFeedback('✗ Not quite — try again!', 'error');
@@ -654,6 +964,7 @@ function doSkip() {
   stopTimer();
   setFeedback(`Skipped! The word was: ${state.currentWord.toUpperCase()}`, 'info');
   $('guess-input').value = '';
+  lockControls();
   setTimeout(loadRound, 1200);
 }
 
@@ -679,8 +990,12 @@ $('btn-hint').addEventListener('click', doHint);
 $('btn-skip').addEventListener('click', doSkip);
 $('btn-quit').addEventListener('click', endGame);
 $('btn-play-again').addEventListener('click', () => {
-  $('player-name').value = state.name;
-  showScreen('welcome');
+  setBtnLoading($('btn-play-again'), true);
+  setTimeout(() => {
+    setBtnLoading($('btn-play-again'), false, 'Play Again →');
+    $('player-name').value = state.name;
+    showScreen('welcome');
+  }, 280);
 });
 
 // remove shake class after animation
